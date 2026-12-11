@@ -27,18 +27,37 @@ This revision changes the entry point to `expo-router/entry`. Extract it into a 
 | Vehicle details | Stack | Typed vehicle ID, features, specs, favorite toggle, share action, editable booking flow |
 | Checkout | Stack | Date validation, 1–14 days, fee/tax breakdown, demo confirmation, return to Trips |
 
-Routes live in `src/app/`. Root `_layout.tsx` defines the Stack; `(tabs)/_layout.tsx` defines the Tabs and custom floating tab bar. Screen implementations stay outside the route directory. The vehicle ID is passed as a URL/navigation parameter.
+All routes live together in the top-level `app/` directory, following Expo Router convention. The root `app/_layout.tsx` defines the Stack; `app/(tabs)/_layout.tsx` defines the five Tabs (with icons and labels) rendered through the custom floating tab bar; `app/vehicle/[vehicleId].tsx` and `app/checkout/[vehicleId].tsx` are stack screens that receive the vehicle ID as a route parameter. Each route file contains its own screen implementation.
+
+## Project structure
+
+```
+app/                      Expo Router routes (all navigation lives here)
+  _layout.tsx             Root stack: (tabs) + vehicle details + checkout
+  (tabs)/                 Search, Favorites, Trips, Inbox, More
+  vehicle/[vehicleId].tsx Vehicle details (stack)
+  checkout/[vehicleId].tsx Checkout (stack)
+src/
+  components/             Reusable components, one per file
+    ui/                   Shared primitives: Icon, Screen, Heading,
+                          Button, EmptyState, SectionTitle
+  context/AppContext.tsx  Theme, favorites, bookings, profile + persistence
+  data/vehicles.ts        Demo vehicle listings
+  utils/booking.ts        Pricing and date logic
+  theme.ts                Light/dark colour palettes
+  types.ts                Shared TypeScript models
+```
+
+Imports from `src/` use the `@/` path alias (configured in `tsconfig.json`), e.g. `import { useApp } from '@/context/AppContext'`.
 
 ## Component organization
 
-- `RecommendationCard` is shared by horizontally scrolling recommendation sections; compact and full layouts share typed vehicle data.
-- `VehicleCard` renders searchable results, while `BookingCard` isolates trip and cancellation UI.
-- `PriceSummary` keeps pricing presentation separate from checkout behavior.
+- One component per file, each with typed props. Reusable components live in `src/components/`; small shared primitives live in `src/components/ui/` and are re-exported from its `index.ts`.
+- `VehicleCard` renders search results; `RecommendationCard` (compact and full layouts) plus `RecommendationSection` build the Search tab's horizontal rails; `FavoriteVehicleCard` renders the Favorites list.
+- `BookingCard` isolates trip and cancel-confirmation UI; `PriceSummary` keeps pricing presentation separate from checkout behavior; `SpecChip` and `MessageBubble` are the repeated rows on the details and inbox screens.
 - `FloatingTabBar` owns the five-tab presentation and uses the navigator's tab-press events.
-- `UI.tsx` groups related small shared primitives such as Icon, Button and EmptyState.
-- `RecommendationSection` and `Spec` stay with their parent screens because they are small helpers used by only one parent.
+- Screen-only helpers that are not reused (for example the profile `StatItem`) stay in their route file.
 - `AppContext` owns favorites, bookings, profile and theme, with AsyncStorage hydration and persistence.
-- `types.ts` defines props/models; `utils/booking.ts` owns date and pricing logic.
 
 Icons come from Ionicons through `@expo/vector-icons`. All list keys use stable item IDs or unique feature labels, never array indexes. Large screen sections are organized into components rather than a single JSX block.
 
